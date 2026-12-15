@@ -1707,7 +1707,7 @@ Windows helper integrity/version check:
 Build configuration defaults live in `plugins/setup/setup_hooks/lib/src/options.dart` and can be overridden via
 `tool/build_config.yaml`.
 
-`core/Cargo.toml` pins FunRoute to `v0.1.0-beta.1`. The exact revision lives in `core/Cargo.lock`. Review the
+`core/Cargo.toml` pins the FunRoute release tag. The exact revision lives in `core/Cargo.lock`. Review the
 upstream `HOST_API.md` when updating the tag, update the lockfile and verify both the desktop and Android builds.
 
 Architecture detection is automatic. The `--description` flag passed to `flutter_distributor` adds arch suffixes to artifact names, such as `FunClash-1.0.0-macos-arm64.dmg`.
