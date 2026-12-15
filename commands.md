@@ -268,6 +268,10 @@ git push origin master && git push origin v0.8.96
 Push the tag by name. Every release tag here is lightweight, and `--follow-tags` carries annotated tags only: it skips a
 lightweight one silently, so the branch lands, the tag does not, and the release workflow never fires.
 
+`tool/release.sh` queries the latest stable FunRoute release with GitHub CLI and updates the Cargo manifest and
+lockfile before committing. For a manual tag, run `bash tool/funroute.sh --update` and commit any changes first.
+The release workflow checks the pin and builds all platforms with the committed lockfile.
+
 `tool/release.sh` supports stable releases and `-pre.N` builds. It resolves the version (bumping
 the patch when pubspec still names an already tagged one), prints the notes the tag would ship, and only pushes with
 `--push`:
