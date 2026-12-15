@@ -1,6 +1,6 @@
 ---
 name: core-platform
-description: Use when changing FunClash Core integration, lifecycle/process ownership, Go event delivery, Android services, desktop IPC, platform managers, build hooks, system proxy, tray, VPN/TUN, or the Windows or Linux Helper.
+description: Use when changing FunClash Core integration, lifecycle/process ownership, FunRoute event delivery, Android services, desktop IPC, platform managers, build hooks, system proxy, tray, VPN/TUN, or the Windows or Linux Helper.
 ---
 
 # Core And Platform
@@ -12,8 +12,8 @@ build hooks, system proxy, tray, VPN, TUN, or platform-specific desktop/mobile b
 
 ## Read First
 
-- `.agents/rules.md`: Core API Safety and Lifecycle Rules are binding. They carry the mihomo-fork patch budget, the
-  JSON envelope and `core/message.go` queue rules, gomobile callback rules, `BootGuard`, tray, and SSID rules, and every
+- Follow Core API Safety and Lifecycle Rules in `.agents/rules.md` for the FunRoute host API, JSON envelopes,
+  JNI and IPC, `BootGuard`, tray and SSID handling. Preserve each
   lifecycle invariant (latest intent wins, desktop ownership through a `CoreProcessLease`, terminal `close()`,
   optimistic Android commands arbitrated by `ServiceState`, callbacks are not user intent, `goAsync()` finishes once).
 - `.agents/setting-changes.md`: a setting the Core or the Android VPN reads is patched live, re-applied with the
@@ -27,6 +27,8 @@ build hooks, system proxy, tray, VPN, TUN, or platform-specific desktop/mobile b
 Every behavior here has one authoritative owner, and a change lands there:
 
 - Shared facade/protocol: `lib/core/controller.dart`, `lib/core/interface.dart`, and `lib/core/method.dart`.
+- `core/src/lib.rs` owns the FunRoute session and request dispatch. Desktop IPC uses `core/src/main.rs`.
+  Android JNI uses `core/src/android.rs` and `Core.kt`.
 - Android Core connection: `lib/core/lib.dart`, `lib/plugins/service.dart`, and Android `ServicePlugin`.
 - Android start/stop intent: `ServiceState`; binding/process-time bookkeeping: `ServiceController`.
 - Desktop composition: `lib/core/service_native.dart`; lifecycle/process ownership: `lib/core/desktop/lifecycle.dart`.
@@ -45,7 +47,8 @@ callbacks, application exit, and crash/disconnect recovery all reach it. Always-
 Focused tests live at the narrowest layer, and the matching commands are in `.agents/commands.md`:
 
 - Desktop lifecycle/transport/RPC: `test/core/desktop/` plus `test/core/service_test.dart`.
-- Cross-language envelopes/events: `test/core/protocol_contract_test.dart` and `CGO_ENABLED=0 go test .`.
+- Cross-language envelopes and events use `test/core/protocol_contract_test.dart`, `test/core/funroute_config_test.dart`
+  and `cargo test --locked --manifest-path core/Cargo.toml`.
 - Provider/exit convergence: `test/providers/action_test.dart` and `test/providers/system_action_test.dart`.
 - Android Kotlin: compile each touched Gradle module with JDK 17.
 - Helper: `cargo fmt --check` and `cargo test`; the `windows-service` feature only builds on Windows.
@@ -61,5 +64,5 @@ on Linux, and Windows Service Control Manager behavior need their real platform 
   owns.
 - The Helper owns executable integrity: Core SHA256 validation and the protocol stay identical across Flutter build
   modes, so a debug build is not exempt.
-- `plugins/setup/` is a build harness, not a Dart API plugin, and its hooks can trigger Go or Rust compilation
+- `plugins/setup/` is a build harness, not a Dart API plugin, and its hooks can trigger Rust compilation
   indirectly through Flutter platform builds; a missing toolchain fails `flutter test`, not only `flutter build`.

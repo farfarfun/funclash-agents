@@ -2,13 +2,8 @@
 
 ## Building
 
-Update submodules first. The ClashMeta Go core lives in `core/Clash.Meta/`.
-
-```bash
-git submodule update --init --recursive
-```
-
-Full package build, including Go core, Flutter, and packaging, runs through `tool/setup.dart`:
+Cargo resolves the FunRoute dependency from `core/Cargo.toml` and `core/Cargo.lock`. Use GitHub Actions for
+builds and checks on resource-constrained machines. The packaging entry point is `tool/setup.dart`.
 
 ```bash
 dart tool/setup.dart macos
@@ -19,15 +14,10 @@ dart tool/setup.dart android
 
 Android tag releases require the `KEYSTORE`, `SERVICE_JSON`, `KEY_ALIAS`, `STORE_PASSWORD`, and `KEY_PASSWORD` GitHub secrets, plus the `ANDROID_SIGNING_CERT_SHA256` repository variable set to the release certificate's SHA-256 fingerprint (hex without colons). The release build fails when any value is missing or the certificate changes.
 
-The desktop Go core and the Rust helper build automatically: Flutter runs
-`plugins/setup/hook/build.dart` on every `flutter build` and `flutter test`,
-and the hook drives `CoreBuilder` from the `setup_hooks` package in
-`plugins/setup/setup_hooks/`. Artifacts land in `libclash/`. Android's Core is
-the AAR the `:core` Gradle module builds with `gomobile bind` before anything
-compiles against it; that needs `go` on `PATH` and nothing else, since the
-gomobile tools come from `core/go.mod` and the NDK from AGP. The hook reruns only when Go, Rust, or
-`setup_hooks` inputs change; the fingerprint cache lives in
-`.dart_tool/setup_build_cache/`. To force a rebuild, delete that directory:
+Flutter runs `plugins/setup/hook/build.dart` on each build and test. The hook uses `CoreBuilder` in
+`plugins/setup/setup_hooks/` to stage the Rust desktop Core and any platform Helper in `libclash/`.
+Android's `:core` Gradle module uses Cargo, cargo-ndk and the NDK to build `libfunclash_core.so` per ABI.
+Deleting the hook's fingerprint cache forces the next desktop build to rebuild its artifacts.
 
 ```bash
 rm -rf .dart_tool/setup_build_cache
@@ -37,23 +27,20 @@ Flutter hides the hook's output on success, so to see why the Core was or was
 not rebuilt read `.dart_tool/setup_build_cache/hook.log`; each invocation starts
 with a `===` line carrying its timestamp and target.
 
-The hook runs for `flutter test` and for `dart run` of any root-package script
-too, so a pure Dart test run needs the Go toolchain, and on Linux and Windows
-also `cargo` and `rustc` — the Helper fingerprint shells out to both even on a
-cache hit. The hook protocol carries no build mode and no caller, so the only
-switch is the user-define in the root `pubspec.yaml`:
+The desktop hook checks the Cargo and Rust compiler versions even on a cache hit. It also runs for tests and
+root-package scripts started with `dart run`. The root `pubspec.yaml` controls both native build hooks.
 
 ```yaml
 hooks:
   user_defines:
     setup:
-      build_assets: true   # false turns the Go core and Helper hook into a no-op
+      build_assets: true   # false disables the desktop Core and Helper hook
     rust_api:
       build_assets: true   # false does the same for the Rust library
 ```
 
 CI flips `setup` to `false` with `yq` in its throwaway checkout before
-`dart run tool/changelog.dart` and `flutter test`; no test loads the Go core. `rust_api`
+`dart run tool/changelog.dart` and `flutter test`. The `rust_api` hook
 stays on there because the editor tests in `test/plugins/code_forge/` and the socket
 test in `test/core/desktop/ipc_native_test.dart` load the Rust library the hook
 builds; the release-notes job, which runs no tests, flips both.
@@ -209,7 +196,8 @@ What those suites own:
   latest-intent desktop lifecycle convergence. `ipc_native_test.dart` runs the transport over a real socket through
   the Rust `IpcServer`; the server's own behavior is covered by `cargo test` in `plugins/rust_api/rust`.
 - `test/core/service_test.dart`: `CoreService` composition and terminal close behavior.
-- `test/core/protocol_contract_test.dart`: shared Dart/Go method and event-envelope compatibility, including event batches.
+- `test/core/protocol_contract_test.dart` covers Dart method and event envelopes, including event batches.
+- `test/core/funroute_config_test.dart` checks the shared profile fixture used by `core/tests/bridge.rs`.
 - `test/providers/action_test.dart`: Core start/restart orchestration and overlapping restart requests.
 - `test/providers/system_action_test.dart`: ordered, idempotent exit cleanup and watchdog behavior.
 - `test/widgets/core_status_button_test.dart`: 600-millisecond connecting presentation hold, immediate failure display,
@@ -217,13 +205,11 @@ What those suites own:
 
 ## Native Component Verification
 
-The CI Go-wrapper checks can be reproduced without CGO, the Android files included:
+CI checks the FunRoute bridge with the locked dependency graph.
 
 ```bash
-cd core
-CGO_ENABLED=0 go test .
-CGO_ENABLED=0 go vet . ./cmd/...
-GOOS=android GOARCH=arm64 CGO_ENABLED=0 go vet -tags=with_gvisor . ./mobile ./tun ./platform
+cargo fmt --manifest-path core/Cargo.toml -- --check
+cargo test --locked --manifest-path core/Cargo.toml
 ```
 
 The Windows Helper's loopback/session protocol tests are host-independent by default. Windows CI additionally enables its
@@ -242,7 +228,7 @@ registered with `java_home`, so export it by prefix:
 ```bash
 cd android
 export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"   # elsewhere: any JDK 17
-./gradlew :core:compileDebugKotlin -Ptarget-platform=android-arm64   # builds the gomobile AAR for one ABI
+./gradlew :core:buildDebugCore :core:compileDebugKotlin -Ptarget-platform=android-arm64
 ./gradlew :service:compileDebugKotlin
 ./gradlew :app:compileDebugKotlin
 ```
@@ -276,13 +262,13 @@ tool/bump_version.sh all
 dart run tool/changelog.dart release --version 0.8.96
 git commit -am "chore(release): v0.8.96"
 git tag v0.8.96
-git push origin main && git push origin v0.8.96
+git push origin master && git push origin v0.8.96
 ```
 
 Push the tag by name. Every release tag here is lightweight, and `--follow-tags` carries annotated tags only: it skips a
 lightweight one silently, so the branch lands, the tag does not, and the release workflow never fires.
 
-`tool/release.sh` drives both paths so the ordering below cannot be got wrong by hand. It resolves the version (bumping
+`tool/release.sh` supports stable releases and `-pre.N` builds. It resolves the version (bumping
 the patch when pubspec still names an already tagged one), prints the notes the tag would ship, and only pushes with
 `--push`:
 
@@ -292,9 +278,8 @@ tool/release.sh pre --push        # bump, tag vX.Y.Z-pre.N, push
 tool/release.sh stable --push     # changelog, chore(release) commit, tag, push
 ```
 
-Release preparation commits use `chore(release):` for both stable and prerelease versions. Their branch push skips
-the check jobs; the following version-tag push runs the full checks and builds. Do not use `[skip ci]`, which can
-also suppress the tag workflow.
+Release preparation commits use `chore(release):` for both stable and prerelease versions. Pushing the version
+tag runs the full checks and builds. Avoid `[skip ci]` because it can also suppress the tag workflow.
 
 The release commit comes before the tag on purpose: the generated wording is reviewable in the diff before it ships, and
 the tag is what `render release` reads. CI never writes the changelog back to the repository; it only runs `verify`.
@@ -310,10 +295,10 @@ in `CHANGELOG.md`, and are never regenerated.
 skipped and moves on instead of reporting drift that does not exist. Checking mere tag existence is what made every such
 branch fail on an unrelated release.
 
-Prerelease tags (`v0.8.96-pre.N`) skip the release commit, and CI renders their notes with `build --unreleased` for the
-Telegram post. They publish no GitHub release, so the update dialog never sees them. `build --unreleased` reads the
-version from `pubspec.yaml` rather than the tag, so the patch has to be bumped before the first `-pre.N` of a cycle:
-while `v<pubspec version>` is still tagged it refuses to collect anything and the release job fails.
+A `vX.Y.Z-beta.N` tag publishes a GitHub prerelease with versioned downloads and `SHA256SUMS`. The stable
+release stays latest. The `pre` command creates a `-pre.N` tag for Actions artifacts only. Both use
+`build --unreleased` for notes. Bump the patch in `pubspec.yaml` before the first prerelease of a cycle so
+the changelog tool can collect changes since the previous stable tag.
 
 ### Website
 
@@ -348,16 +333,15 @@ there.
 
 ## Verify
 
-In the public repository every branch push except a `chore(release):` preparation commit runs the `dart` job; in the private
-`origin` every check job runs only when started by hand (`workflow_dispatch`).
-The `dart` job performs these root-package checks in order:
+Run the `build` workflow manually on a branch or push a `v*` tag for the release workflow.
+The root Dart jobs cover the following checks.
 
 ```bash
 bash tool/hooks/test.sh
 flutter pub get
 dart format --output=none --set-exit-if-changed lib test tool plugins
 flutter analyze --no-fatal-infos
-dart run tool/changelog.dart verify   # main and tags only
+dart run tool/changelog.dart verify   # master and tags only
 flutter test --reporter expanded --coverage
 dart run tool/check_coverage.dart coverage/lcov.info 75
 ```
@@ -367,16 +351,10 @@ new hook script needs only its test file next to it, not a workflow step.
 
 Run `flutter analyze` before committing; CI fails on anything it reports.
 
-Release builds run only for `v*` tag pushes; pull requests trigger nothing.
-Root analysis excludes `plugins/**`, and root tests do not discover nested
-plugin packages, so parallel jobs validate the rest from their own package
-directories: `plugins` (local Flutter packages and the setup build tool), `go`
-(the Core wrapper, plus a vet of the Android files), `android` (JVM unit tests
-for `:common`, `:service` and `:app`, with the Flutter compile tasks excluded
-and the gomobile AAR built for one ABI), `rust` (both crates), and a
-Windows runner for the helper's `windows-service` feature. A `desktop` job also
-compiles a debug build per desktop platform. Release builds run only in the
-public repository and start once every job except `desktop` passes.
+Root analysis excludes `plugins/**`, and root tests do not discover nested plugin packages. Separate jobs check
+the local Flutter plugins, the Android JVM tests, the FunRoute bridge, the Rust API and the Helper. Windows also
+tests the Helper with `windows-service`. Manual runs compile debug desktop builds. Release uploads wait for all
+target builds and the required checks.
 
 `bash tool/check_plugins.sh` is that plugin gate, and CI runs the same script.
 It discovers every `plugins/*/pubspec.yaml`, analyzes each package, and runs

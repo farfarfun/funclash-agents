@@ -8,7 +8,7 @@ match a task against the skill `name` and `description`, then load the full inst
 
 - `localization`: hardcoded UI text scans, ARB updates, locale generation, and localization verification.
 - `ui-work`: Flutter UI, widgets, Material You styling, navigation surfaces, async feedback, and user-facing interactions.
-- `core-platform`: Core lifecycle/process ownership, Android services, Go event delivery, desktop IPC, platform managers,
+- `core-platform`: Core lifecycle/process ownership, Android services, FunRoute event delivery, desktop IPC, platform managers,
   VPN/TUN, and Windows Helper flow.
 - `pre-commit-quality-review`: lightweight triage before commits, with scoped structural review and user decisions on concrete regressions.
 

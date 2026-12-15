@@ -5,7 +5,7 @@ which page edits it. Choose the path when you add a setting or move one.
 
 | Path    | Who reads the setting                       | Watched provider                       | Acts                          | Effect                                     |
 |---------|---------------------------------------------|----------------------------------------|-------------------------------|--------------------------------------------|
-| Update  | Core, and Go can change it in place         | `updateParamsProvider`                 | `CoreManager`, automatically  | Patches the running config, no reload      |
+| Update  | Core, through the supported patch fields    | `updateParamsProvider`                 | `CoreManager`, automatically  | Patches the in-memory config and reloads  |
 | Apply   | Core, only when it parses a config          | `setupPatchProvider`                   | `CoreManager`, automatically  | Rebuilds the profile and reloads the Core  |
 | Restart | Android service, when it starts             | `vpnOptionsProvider`                   | `VpnManager` asks the user    | Stop and start of the service              |
 
@@ -15,9 +15,9 @@ reads takes no path.
 
 ## Update
 
-`CoreManager` hands each change of `updateParamsProvider` to `SetupAction.updateConfigDebounce`. `updateConfig` then sends
-`PatchClashConfig.toUpdateParams` to Go's `updateConfig` in `core/config.go`. That function writes the fields into the
-running config and calls the runtime setter for each one, or `updateListeners` for the inbounds. Nothing is re-parsed.
+`CoreManager` hands each change of `updateParamsProvider` to `SetupAction.updateConfigDebounce`. Dart sends
+`PatchClashConfig.toUpdateParams` to `updateConfig` in `core/src/lib.rs`. The bridge uses `files::patch` on a copy
+of the active configuration, restores group selections and calls `Running::reload` when running.
 
 The update path carries these fields:
 
@@ -27,25 +27,24 @@ The update path carries these fields:
 - From other settings: `NetworkProps.authentication` and `bypassPrivateRoute`, which `Tun.getRealTun` folds into the
   TUN exclusions, and `AppSettingProps.checkCertificate`, sent as `skip-cert-verify`.
 
-On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. Enabling TUN may need authorization first. When
-`requestAdmin` gets it newly granted, `updateConfig` restarts the Core instead of patching it. On Android,
-`updateListeners` skips TUN, so a `tun` update reaches the VPN only through a restart.
+Enabling desktop TUN may need authorization. When `requestAdmin` gets it newly granted, `updateConfig` restarts
+the Core. On Android, `ServiceState` owns VPN transitions. The VPN settings take effect on a service restart.
 
 To move a setting onto this path:
 
 1. Add it to Dart `UpdateParams` and `toUpdateParams`.
-2. Add it to Go `UpdateParams` in `core/protocol.go` and apply it in `updateConfig`.
+2. Handle the field in `core/src/files.rs` or the `updateConfig` branch in `core/src/lib.rs`.
 3. Reset it in `PatchClashConfig.setupOnly`. If you skip this, every change also reloads the profile. The
    `PatchClashConfig.setupOnly` test in `test/models/config_test.dart` fails until its fixture changes the field and
    `setupOnly` resets it.
 4. Keep writing it in `_makeRealProfileTask`, so a full apply hands the Core the same value.
 
-Prefer update whenever Go has a setter for the setting, because an apply reloads the whole config.
+Use update for a patch that can be applied without rebuilding the profile YAML.
 
 ## Apply
 
 `CoreManager` answers each change of `setupPatchProvider` with `applyProfileDebounce(silence: true)`. That call
-rebuilds the profile YAML and hands it to Go's `applyConfig` through `setupConfig`. The provider holds two values:
+rebuilds the profile YAML and submits it through `setupConfig`. The provider holds two values:
 
 - `PatchClashConfig.setupOnly`: the config with every field that update carries reset to its default.
 - `NetworkProps.appendSystemDns`.
@@ -57,8 +56,8 @@ options (`keep-alive-*`, `disable-keep-alive`, `interface-name`, its mode, `rout
 the profile build reads from another settings object has to be added to `setupPatchProvider`.
 
 An apply without `force` sends nothing when the md5 of the generated YAML has not changed. A value that only
-`SetupParams` carries never changes the YAML, so this path does not deliver it. `testUrl` is that case: Go's default
-health-check URL follows it only when some other change or a `force` apply reaches the Core.
+`SetupParams` carries never changes the YAML. For example, the default delay-test URL follows `testUrl` only
+when a setup call reaches the Core.
 
 Profile content does not go through `setupPatchProvider`. `setupStateProvider` reads rules, groups and scripts from the
 database once instead of watching them. Content is applied explicitly by whatever changes it:
@@ -126,7 +125,7 @@ Each path watches its own provider, so a single setting can take more than one o
 For a new or moved setting, answer each question. More than one answer can be yes.
 
 1. Does the Android service read it when it starts? Then it belongs in `VpnOptions` and takes the restart path.
-2. Does the Core read it, and can Go change it in place? Then it belongs in `UpdateParams` and takes the update path.
+2. Can the Core apply it from a patch to the in-memory profile? Then it belongs in `UpdateParams` on the update path.
 3. Does the Core read it only when it parses a config? Then write it into the generated config, and it takes the
    apply path.
 4. Does only Flutter read it? Then it takes no path.

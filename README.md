@@ -6,7 +6,7 @@
 
 | Skill | 适用场景 | 入口 |
 | --- | --- | --- |
-| `core-platform` | FunClash Core 集成、进程生命周期与所有权、Go 事件投递、Android 服务、桌面 IPC、系统代理、托盘、VPN/TUN 与 Windows/Linux Helper | [skills/core-platform/SKILL.md](skills/core-platform/SKILL.md) |
+| `core-platform` | FunClash Core 集成、进程生命周期与所有权、FunRoute 事件投递、Android 服务、桌面 IPC、系统代理、托盘、VPN/TUN 与 Windows/Linux Helper | [skills/core-platform/SKILL.md](skills/core-platform/SKILL.md) |
 | `localization` | UI 文本修改、硬编码中文扫描、ARB 多语言更新与生成文件校验 | [skills/localization/SKILL.md](skills/localization/SKILL.md) |
 | `pre-commit-quality-review` | 提交/整理代码前的结构化质量审查与关键回归决策 | [skills/pre-commit-quality-review/SKILL.md](skills/pre-commit-quality-review/SKILL.md) |
 | `ui-work` | Flutter UI、Widget、Material You 样式、超椭圆圆角规范、导航表面与异步反馈交互 | [skills/ui-work/SKILL.md](skills/ui-work/SKILL.md) |
