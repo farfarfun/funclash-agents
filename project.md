@@ -1,3 +1,5 @@
+> **FunClash 2.x** — [Current workspace, source paths and Actions checks](README.md#funclash-2x). The application-specific paths and workflows below describe the archived client.
+
 # Project Context
 
 FunClash is a multi-platform proxy client built with Flutter and the FunRoute Rust library. It supports Android, Windows, macOS, and Linux, using Material You from `material_ui` as the base with Apple's Human Interface interaction conventions layered on top.

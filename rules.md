@@ -1,3 +1,5 @@
+> **FunClash 2.x** — [Current workspace, source paths and Actions checks](README.md#funclash-2x). The application-specific paths and workflows below describe the archived client.
+
 # Rules
 
 These are repository coding and testing conventions. Codex command permission rules belong in `.codex/rules/*.rules`; see `.agents/agent-config.md` before adding those.

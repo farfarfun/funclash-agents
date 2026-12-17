@@ -1,3 +1,5 @@
+> **FunClash 2.x** — [Current workspace, source paths and Actions checks](README.md#funclash-2x). The application-specific paths and workflows below describe the archived client.
+
 # Commands
 
 ## Building

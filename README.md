@@ -2,6 +2,17 @@
 
 面向 AI Agent（Antigravity / Codex / Claude Code 等）的 [funclash](https://github.com/farfarfun/funclash) 生态 `.agents` 配置、参考文档与多 Skill 仓库。仓库根目录直接对应项目的 `.agents/` 目录布局，既作为 [funclash-dev](https://github.com/farfarfun/funclash-dev) 的 Git 子模块使用，也可直接 `git clone` 为目标项目的 `.agents` 目录开箱即用。
 
+## FunClash 2.x
+
+以 [funclash-dev](https://github.com/farfarfun/funclash-dev) 的固定子模块和 [产品构建说明](https://github.com/farfarfun/funclash-dev/blob/master/docs/funroute-private.md) 为准。下列历史文档中有关旧版数据库、插件、Dart 桥接和 `tool/setup.dart` 的操作仅适用于 1.x。
+
+| 范围 | 当前入口 |
+| --- | --- |
+| 客户端 | `apps/funclash-client/lib/` 下的 views、remote、core。四种语言源文件位于 `lib/l10n/arb/`，由 Flutter gen-l10n 生成。 |
+| 服务与平台 | `apps/funclash-api` 管理协议、持久化和 Android VPN。桌面子进程由客户端的 `core/desktop` 管理，`apps/funclash-cli` 提供入口和 HTTPS。 |
+| 验证 | 主工作区 `build.yaml` 在 Actions 运行 Flutter 依赖锁检查、生成、分析、测试和 Web 构建。私有产品任务验证 Rust 和服务协议，公开工作流只组装通过摘要校验的二进制。 |
+| 发布 | `apps/funclash/products.py` 定义产品类型、文件名和下载表，正式下载仅在 [funclash](https://github.com/farfarfun/funclash/releases/latest)。 |
+
 ## Skills
 
 | Skill | 适用场景 | 入口 |

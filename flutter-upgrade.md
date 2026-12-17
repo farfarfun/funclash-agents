@@ -1,3 +1,5 @@
+> **FunClash 2.x** — [Current workspace, source paths and Actions checks](README.md#funclash-2x). The application-specific paths and workflows below describe the archived client.
+
 # Flutter Upgrade Checklist
 
 Read this before changing `FLUTTER_VERSION` in `.github/workflows/build.yaml` or `.fvmrc`. Each entry is a
