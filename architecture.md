@@ -1606,9 +1606,8 @@ that asks the OS for a permission, a global shortcut or a registration, must con
 
 ## Build System
 
-`tool/setup.dart` is the release build orchestrator: it writes `env.json` (`APP_ENV`), activates
-`flutter_distributor` from the `chen08209/flutter_distributor` fork pinned to a `v<version>-flclash.<n>` tag (cut a
-new tag there and bump `--git-ref` when the fork changes), and leaves the Core artifacts to the build hook.
+`tool/setup.dart` writes `env.json` (`APP_ENV`) and activates the `chen08209/flutter_distributor` fork
+at the tag specified by `--git-ref`. The build hook produces the Core artifacts.
 
 Windows ZIP downloads are rebuilt from the same Release directory at Deflate
 level 9 after packaging, since the pinned distributor exposes no compression
