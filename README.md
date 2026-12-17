@@ -4,11 +4,11 @@
 
 ## FunClash 2.x
 
-以 [funclash-dev](https://github.com/farfarfun/funclash-dev) 的固定子模块和 [产品构建说明](https://github.com/farfarfun/funclash-dev/blob/master/docs/funroute-private.md) 为准。下列历史文档中有关旧版数据库、插件、Dart 桥接和 `tool/setup.dart` 的操作仅适用于 1.x。
+项目结构、模块入口和构建以 [funclash-dev](https://github.com/farfarfun/funclash-dev) 的固定子模块和 [产品构建说明](https://github.com/farfarfun/funclash-dev/blob/master/docs/funroute-private.md) 为准。
 
 | 范围 | 当前入口 |
 | --- | --- |
-| 客户端 | `apps/funclash-client/lib/` 下的 views、remote、core。四种语言源文件位于 `lib/l10n/arb/`，由 Flutter gen-l10n 生成。 |
+| 客户端 | Mac、Android 与 Web 共用 `apps/funclash-client/lib/main.dart` 和 `lib/remote/device.dart`。Actions 从 `lib/l10n/arb/` 读取四种语言的文案，运行 `dart run intl_utils:generate` 和 `dart run build_runner build`。 |
 | 服务与平台 | `apps/funclash-api` 管理协议、持久化和 Android VPN。桌面子进程由客户端的 `core/desktop` 管理，`apps/funclash-cli` 提供入口和 HTTPS。 |
 | 验证 | 主工作区 `build.yaml` 在 Actions 运行 Flutter 依赖锁检查、生成、分析、测试和 Web 构建。私有产品任务验证 Rust 和服务协议，公开工作流只组装通过摘要校验的二进制。 |
 | 发布 | `apps/funclash/products.py` 定义产品类型、文件名和下载表，正式下载仅在 [funclash](https://github.com/farfarfun/funclash/releases/latest)。 |
