@@ -1,4 +1,4 @@
-> **FunClash 2.x** — [Current workspace, source paths and Actions checks](README.md#funclash-2x). The application-specific paths and workflows below describe the archived client.
+> **FunClash 3.x** — See the [workspace guide](../README.md). Native Flutter paths are relative to apps/funclash-client. The remote panel lives in controller/. Use GitHub Actions for verification and packaging.
 
 # Architecture
 
