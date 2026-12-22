@@ -7,7 +7,7 @@ FunClash is a multi-platform proxy client built with Flutter and the FunRoute Ru
 ## Version Notes
 
 - Release and regression workflows pin Flutter 3.50.3 and Dart 3.14.3.
-  The v3.0.15 comparison in the benchmark workflow keeps Flutter 3.47.6.
+  The v3.0.16 comparison in the benchmark workflow uses the same SDK.
   Check both application lockfiles when moving the release SDK.
 - Before moving the pin, walk `flutter-upgrade.md`: it lists the workarounds tied to
   the current SDK, such as Impeller disabled on the Intel macOS release build.
